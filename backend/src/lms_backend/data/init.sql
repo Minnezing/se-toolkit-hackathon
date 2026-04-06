@@ -35,3 +35,16 @@ CREATE TABLE IF NOT EXISTS interacts (
     checks_total INTEGER,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Assignment: tracking assignments for learners with deadlines and scores
+CREATE TABLE IF NOT EXISTS assignment (
+    id SERIAL PRIMARY KEY,
+    item_id INTEGER NOT NULL REFERENCES item(id),
+    learner_id INTEGER NOT NULL REFERENCES learner(id),
+    title VARCHAR(255) NOT NULL,
+    due_date TIMESTAMP NOT NULL,
+    max_score DOUBLE PRECISION NOT NULL DEFAULT 100,
+    status VARCHAR(50) NOT NULL DEFAULT 'pending',
+    score DOUBLE PRECISION,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

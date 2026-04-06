@@ -1,75 +1,166 @@
-# Lab 8 — The Agent is the Interface
+# Assignment Deadline Manager
 
-[Sync your fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork#syncing-a-fork-branch-from-the-command-line) regularly — the lab gets updated.
+An intelligent assignment tracker that aggregates all your deadlines in one place and helps students manage their coursework across multiple courses.
 
-## Product brief
+## Demo
 
-> Your team has been running the LMS backend for weeks. Everyone queries data through the React dashboard or Swagger UI. Your team lead wants a new kind of interface: an AI agent that anyone can talk to in natural language. Nanobot is a lighter version of OpenClaw, and this kind of agent is becoming the new intelligent AI user interface. Instead of clicking through dashboards, users just ask questions — "which lab has the lowest pass rate?", "any errors in the last hour?" — and the agent figures out which API calls to make.
->
-> Set it up from scratch. Wire it into the system. Then extend it with observability tools so it can answer questions about system health too.
+![Assignments Dashboard](./docs/screenshots/assignments-dashboard.png)
 
-> [!IMPORTANT]
-> Do the whole lab on your **VM**. You can work through a plain SSH shell or through `VS Code` Remote-SSH. When this guide says `localhost`, it means the VM itself or a forwarded port from that VM. Do not install or run `nanobot` on your main machine.
+## Product Context
 
-## What you will learn
+### End Users
+Students managing multiple courses and assignments who need help tracking deadlines and prioritizing their work.
 
-By the end of this lab, you should be able to say:
+### Problem
+Students struggle to keep track of upcoming deadlines across courses and often waste time deciding what to work on next, leading to missed deadlines and poor time management.
 
-> 1. I can explain what makes an AI agent different from a regular client like a web app or a bot.
->    It is not just a self-hosted chat window: it has tools, skills, memory, and can act proactively.
-> 2. I set up nanobot from scratch — created the project, installed the framework, connected it to the Qwen API, wired it into Docker Compose, and talked to it.
-> 3. I saw what a bare agent does without tools (hallucinates) vs. with MCP tools (answers correctly) — and I understand why.
-> 4. I built MCP tools that let the agent query logs and traces, turning observability data into a conversational interface.
-> 5. I used the agent to investigate a failure, fix a planted bug, and configure it to report system health proactively.
+### Solution
+A dashboard that displays all upcoming assignments sorted by urgency with color-coded deadlines, integrated with an AI assistant (planned for V2) that can answer natural-language questions about workload and priorities.
 
-## Architecture
+## Features
 
-By the end of the lab, the system looks like this.
+### Implemented (Version 1)
+- ✅ Assignment dashboard with all upcoming deadlines
+- ✅ Color-coded urgency indicators (red = overdue/due soon, yellow = due within a week, green = plenty of time)
+- ✅ Filter assignments by status (pending, submitted, graded, overdue)
+- ✅ Summary statistics (total assignments, due soon, completed)
+- ✅ Time remaining calculation for each assignment
+- ✅ Backend API with CRUD operations for assignments
+- ✅ PostgreSQL database integration
+- ✅ React-based web interface
 
-In Lab 7 you built one client around your own LLM loop. Here, the agent becomes a shared system layer that multiple clients can talk to — and that layer has reusable tools, memory, and scheduled actions.
+### Not Yet Implemented (Version 2)
+- ⏳ AI chat agent for natural-language queries about assignments
+- ⏳ AI-powered priority scoring based on difficulty and past performance
+- ⏳ Estimated completion time predictions
+- ⏳ Smart notification reminders
 
+## Usage
+
+### Starting the Application
+
+1. **Start all services with Docker Compose:**
+   ```bash
+   docker compose up -d
+   ```
+
+2. **Access the application:**
+   - Main UI: `http://localhost:42002`
+   - API Documentation (Swagger): `http://localhost:42002/docs`
+   - Direct API: `http://localhost:42001`
+
+3. **Enter your API key** in the web interface to authenticate
+
+4. **Navigate to the "Assignments" tab** to view your deadlines
+
+### API Endpoints
+
+All endpoints require `Authorization: Bearer <LMS_API_KEY>` header.
+
+- `GET /assignments/` — List all assignments (optional query params: `?learner_id=&status=`)
+- `GET /assignments/upcoming` — Get upcoming assignments sorted by urgency
+- `GET /assignments/{id}` — Get a single assignment
+- `POST /assignments/` — Create a new assignment
+- `PATCH /assignments/{id}` — Update assignment status/score
+
+### Seeding Sample Data
+
+After the database is initialized and has items/learners (via ETL sync), you can seed sample assignment data:
+
+```bash
+# Enter the backend container
+docker compose exec backend bash
+
+# Run the seed script
+uv run python -m lms_backend.seed_assignments
 ```
-[Browser]            [Telegram, optional]
-    \                       /
-     \                     /
-      +---- [Nanobot Agent] ---- [LLM]
-                 |
-         +-------+-------+
-         |               |
-   [LMS Tools]   [Observability Tools]
-         |               |
-   [LMS Backend]    [Logs / Traces]
-         |
-    [Postgres]
-```
 
-### What you start with
+## Deployment
 
-- **LMS app**: the React dashboard, FastAPI backend, and PostgreSQL database.
-- **Platform services**: Caddy reverse-proxies all traffic, and the Qwen Code API gives your agent access to the LLM.
-- **Observability stack**: OpenTelemetry Collector, VictoriaLogs, and VictoriaTraces already collect system telemetry.
+### Requirements
+- **OS:** Ubuntu 24.04 (or compatible Linux distribution)
+- **Docker:** Version 24.0 or later
+- **Docker Compose:** Version 2.20 or later
+- **Git:** For cloning the repository
 
-### What you add
+### What's Included
+The application consists of the following services (orchestrated via Docker Compose):
+- **backend:** FastAPI application server (Python)
+- **postgres:** PostgreSQL database
+- **client-web-react:** React web interface
+- **caddy:** Reverse proxy and static file server
+- **pgadmin:** Database administration tool (optional)
+- **otel-collector, victorialogs, victoriatraces:** Observability stack
 
-- **Nanobot agent**: a natural-language interface to the LMS that can reason, call tools, and answer questions.
-- **Web chat client**: a WebSocket channel plus a Flutter web UI at `/flutter`, protected by `NANOBOT_ACCESS_KEY`.
-- **New agent capabilities**: LMS MCP tools first, then observability MCP tools, then a scheduled health-check job.
+### Step-by-Step Deployment
 
-## Tasks
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/se-toolkit-hackathon.git
+   cd se-toolkit-hackathon
+   ```
 
-### Prerequisites
+2. **Configure environment variables:**
+   ```bash
+   cp .env.docker.example .env
+   # Edit .env and set appropriate values
+   # At minimum, set:
+   # - LMS_API_KEY=your_secret_api_key
+   ```
 
-1. Complete the [lab setup](./lab/setup/setup-simple.md#lab-setup)
+3. **Start all services:**
+   ```bash
+   docker compose up -d
+   ```
 
-> **Note**: First time in this course? Do the [full setup](./lab/setup/setup-full.md#lab-setup) instead.
+4. **Wait for services to initialize:**
+   ```bash
+   # Check service health
+   docker compose ps
+   
+   # View logs
+   docker compose logs -f backend
+   ```
 
-### Required
+5. **Sync data from autochecker (if applicable):**
+   ```bash
+   curl -X POST http://localhost:42002/pipeline/sync \
+     -H "Authorization: Bearer $LMS_API_KEY"
+   ```
 
-1. [Set Up the Agent](./lab/tasks/required/task-1.md) — install nanobot, configure Qwen API, add MCP tools, write skill prompt
-2. [Deploy and Connect a Web Client](./lab/tasks/required/task-2.md) — Dockerize nanobot, add WebSocket channel + Flutter chat UI
-3. [Give the Agent New Eyes](./lab/tasks/required/task-3.md) — explore observability data, write log/trace MCP tools
-4. [Diagnose a Failure and Make the Agent Proactive](./lab/tasks/required/task-4.md) — investigate a failure, schedule in-chat health checks, fix a planted bug
+6. **Seed sample assignment data (optional):**
+   ```bash
+   docker compose exec backend uv run python -m lms_backend.seed_assignments
+   ```
 
-### Optional
+7. **Access the application:**
+   - Web UI: `http://localhost:42002`
+   - API Docs: `http://localhost:42002/docs`
 
-1. [Add a Telegram Bot Client](./lab/tasks/optional/task-1.md) — same agent, different interface
+### Port Mapping
+
+| Service | Host Port | Container Port |
+|---------|-----------|----------------|
+| Caddy (main entry point) | 42002 | 80 |
+| Backend API (direct) | 42001 | 8000 |
+| PostgreSQL | 42004 | 5432 |
+| pgAdmin | 42003 | 80 |
+
+### Security Notes
+
+- The API key should be kept secret and rotated regularly
+- pgAdmin and observability tools are restricted to private networks only
+- All services run on an isolated Docker network
+
+## Technology Stack
+
+- **Backend:** FastAPI (Python), async SQLAlchemy
+- **Database:** PostgreSQL 18
+- **Frontend:** React 18, TypeScript, Vite
+- **API Gateway:** Caddy reverse proxy
+- **Containerization:** Docker Compose
+- **Observability:** OpenTelemetry, VictoriaLogs, VictoriaTraces
+
+## License
+
+MIT License - see LICENSE file for details.

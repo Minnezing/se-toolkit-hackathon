@@ -13,7 +13,14 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
 from lms_backend.auth import verify_api_key
-from lms_backend.routers import analytics, interactions, items, learners, pipeline
+from lms_backend.routers import (
+    analytics,
+    assignments,
+    interactions,
+    items,
+    learners,
+    pipeline,
+)
 from lms_backend.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -148,5 +155,12 @@ app.include_router(
     analytics.router,
     prefix="/analytics",
     tags=["analytics"],
+    dependencies=[Depends(verify_api_key)],
+)
+
+app.include_router(
+    assignments.router,
+    prefix="/assignments",
+    tags=["assignments"],
     dependencies=[Depends(verify_api_key)],
 )

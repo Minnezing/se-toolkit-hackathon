@@ -1,10 +1,11 @@
 import { useState, useEffect, useReducer, FormEvent } from 'react'
 import Dashboard from './Dashboard'
+import Assignments from './Assignments'
 import './App.css'
 
 const STORAGE_KEY = 'api_key'
 
-type Page = 'items' | 'dashboard'
+type Page = 'items' | 'dashboard' | 'assignments'
 
 interface Item {
   id: number
@@ -102,6 +103,12 @@ function App() {
             Items
           </button>
           <button
+            className={page === 'assignments' ? 'nav-active' : ''}
+            onClick={() => setPage('assignments')}
+          >
+            Assignments
+          </button>
+          <button
             className={page === 'dashboard' ? 'nav-active' : ''}
             onClick={() => setPage('dashboard')}
           >
@@ -115,6 +122,8 @@ function App() {
 
       {page === 'dashboard' ? (
         <Dashboard token={token} />
+      ) : page === 'assignments' ? (
+        <Assignments token={token} />
       ) : (
         <>
           {fetchState.status === 'loading' && <p>Loading...</p>}
