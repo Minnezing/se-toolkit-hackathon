@@ -205,27 +205,6 @@ function Dashboard({
     }
   }
 
-  async function handleToggleComplete(id: number, completed: boolean) {
-    try {
-      const res = await fetch(`/assignments/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status: completed ? 'completed' : 'pending',
-        }),
-      })
-
-      if (!res.ok) {
-        const err = await res.json()
-        throw new Error(err.detail || 'Failed to update')
-      }
-
-      onReload()
-    } catch (err: any) {
-      alert(`Error: ${err.message}`)
-    }
-  }
-
   return (
     <div className="dashboard">
       <div className="dashboard-header">
@@ -271,7 +250,6 @@ function Dashboard({
         courses={courses}
         onEdit={setEditingAssignment}
         onDelete={handleDelete}
-        onToggleComplete={handleToggleComplete}
       />
 
       {showArchive && (
@@ -341,13 +319,11 @@ function AssignmentList({
   courses,
   onEdit,
   onDelete,
-  onToggleComplete,
 }: {
   assignments: Assignment[]
   courses: Course[]
   onEdit: (assignment: Assignment) => void
   onDelete: (id: number) => void
-  onToggleComplete: (id: number, completed: boolean) => void
 }) {
   if (assignments.length === 0) {
     return <p className="no-data">No upcoming assignments! 🎉</p>
@@ -362,7 +338,6 @@ function AssignmentList({
           course={courses.find((c) => c.id === assignment.course_id)}
           onEdit={onEdit}
           onDelete={onDelete}
-          onToggleComplete={onToggleComplete}
         />
       ))}
     </div>
@@ -375,17 +350,14 @@ function AssignmentCard({
   course,
   onEdit,
   onDelete,
-  onToggleComplete,
 }: {
   assignment: Assignment
   course?: Course
   onEdit: (assignment: Assignment) => void
   onDelete: (id: number) => void
-  onToggleComplete: (id: number, completed: boolean) => void
 }) {
   const urgency = getUrgency(assignment.due_date, assignment.status)
   const courseColor = course?.color || '#3b82f6'
-  const isCompleted = assignment.status === 'completed'
 
   return (
     <div className={`assignment-card ${urgency.class}`}>
@@ -394,14 +366,9 @@ function AssignmentCard({
           <span className="course-badge" style={{ backgroundColor: courseColor }}>
             {course?.name || 'Unknown'}
           </span>
-          <label className="complete-checkbox">
-            <input
-              type="checkbox"
-              checked={isCompleted}
-              onChange={(e) => onToggleComplete(assignment.id, e.target.checked)}
-            />
-            <span className="checkmark">{isCompleted ? '✅ Done' : '⬜ Pending'}</span>
-          </label>
+          <span className={`status-badge status-${assignment.status}`}>
+            {assignment.status === 'completed' ? '✅ completed' : 'pending'}
+          </span>
         </div>
         <div className="card-actions">
           <button className="btn-icon" onClick={() => onEdit(assignment)} title="Edit">
@@ -413,7 +380,7 @@ function AssignmentCard({
         </div>
       </div>
 
-      <h3 className={`card-title ${isCompleted ? 'strikethrough' : ''}`}>{assignment.title}</h3>
+      <h3 className="card-title">{assignment.title}</h3>
 
       {assignment.description && (
         <p className="card-description">{assignment.description}</p>
