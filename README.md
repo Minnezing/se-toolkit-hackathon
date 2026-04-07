@@ -4,7 +4,8 @@ An intelligent assignment tracker that aggregates all your deadlines in one plac
 
 ## Demo
 
-![Assignments Dashboard](./docs/screenshots/assignments-dashboard.png)
+![Login Page](./docs/screenshots/login.png)
+![Dashboard](./docs/screenshots/dashboard.png)
 
 ## Product Context
 
@@ -15,65 +16,73 @@ Students managing multiple courses and assignments who need help tracking deadli
 Students struggle to keep track of upcoming deadlines across courses and often waste time deciding what to work on next, leading to missed deadlines and poor time management.
 
 ### Solution
-A dashboard that displays all upcoming assignments sorted by urgency with color-coded deadlines, integrated with an AI assistant (planned for V2) that can answer natural-language questions about workload and priorities.
+A web-based dashboard that displays all upcoming assignments sorted by urgency with color-coded deadlines. Students can create courses, add assignments with due dates, and track their workload. Completed assignments move to an archive for future reference.
 
 ## Features
 
-### Implemented (Version 1)
-- ✅ Assignment dashboard with all upcoming deadlines
-- ✅ Color-coded urgency indicators (red = overdue/due soon, yellow = due within a week, green = plenty of time)
-- ✅ Filter assignments by status (pending, submitted, graded, overdue)
-- ✅ Summary statistics (total assignments, due soon, completed)
-- ✅ Time remaining calculation for each assignment
-- ✅ Backend API with CRUD operations for assignments
-- ✅ PostgreSQL database integration
-- ✅ React-based web interface
+### Implemented
+- ✅ User authentication (register, login, logout)
+- ✅ Course management (create, edit, delete courses with custom colors)
+- ✅ Assignment management (create, edit, delete assignments)
+- ✅ Dashboard with assignments sorted by urgency
+- ✅ Color-coded urgency indicators (🔴 red = overdue, 🟡 yellow = due soon, 🟢 green = plenty of time)
+- ✅ Archive for completed assignments
+- ✅ Data persistence across container restarts
+- ✅ Dockerized services (PostgreSQL, FastAPI backend, React frontend, Caddy reverse proxy)
 
-### Not Yet Implemented (Version 2)
-- ⏳ AI chat agent for natural-language queries about assignments
-- ⏳ AI-powered priority scoring based on difficulty and past performance
-- ⏳ Estimated completion time predictions
+### Not Implemented
+- ⏳ AI chat agent for natural-language queries (planned for future)
+- ⏳ Priority scoring based on difficulty and past performance
 - ⏳ Smart notification reminders
+
+## Architecture
+
+### Components
+| Component | Technology | Description |
+|-----------|------------|-------------|
+| Backend | FastAPI (Python 3.14) | REST API with JWT authentication |
+| Database | PostgreSQL 18 | Persistent storage with cascading deletes |
+| Frontend | React 18 + TypeScript | Responsive web dashboard |
+| Gateway | Caddy 2.11 | Reverse proxy and static file server |
+
+### Service Ports
+| Service | Port | Description |
+|---------|------|-------------|
+| Caddy (main entry) | 42002 | Web UI + API routing |
+| Backend API | 42001 | Direct API access |
+| PostgreSQL | 42004 | Database (internal) |
 
 ## Usage
 
-### Starting the Application
+### First Time Setup
+1. Open the web UI in your browser
+2. Click "Sign up" to create an account
+3. Create your first course
+4. Add assignments with due dates
 
-1. **Start all services with Docker Compose:**
-   ```bash
-   docker compose up -d
-   ```
-
-2. **Access the application:**
-   - Main UI: `http://localhost:42002`
-   - API Documentation (Swagger): `http://localhost:42002/docs`
-   - Direct API: `http://localhost:42001`
-
-3. **Enter your API key** in the web interface to authenticate
-
-4. **Navigate to the "Assignments" tab** to view your deadlines
+### Managing Assignments
+- **Add assignment**: Click "+ Add Assignment" on the Dashboard tab
+- **Mark as complete**: Click ✏️ to edit, check "Completed" → moves to archive
+- **View archive**: Click "📁 Archive" button to see completed work
+- **Filter courses**: Go to the Courses tab to manage your courses
 
 ### API Endpoints
+All endpoints require `Authorization: Bearer <JWT_TOKEN>` header (except `/auth/*`).
 
-All endpoints require `Authorization: Bearer <LMS_API_KEY>` header.
-
-- `GET /assignments/` — List all assignments (optional query params: `?learner_id=&status=`)
-- `GET /assignments/upcoming` — Get upcoming assignments sorted by urgency
-- `GET /assignments/{id}` — Get a single assignment
-- `POST /assignments/` — Create a new assignment
-- `PATCH /assignments/{id}` — Update assignment status/score
-
-### Seeding Sample Data
-
-After the database is initialized and has items/learners (via ETL sync), you can seed sample assignment data:
-
-```bash
-# Enter the backend container
-docker compose exec backend bash
-
-# Run the seed script
-uv run python -m lms_backend.seed_assignments
-```
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/register` | Create new account |
+| POST | `/auth/login` | Login and get JWT token |
+| GET | `/auth/me` | Get current user profile |
+| GET | `/courses/` | List user's courses |
+| POST | `/courses/` | Create a course |
+| PATCH | `/courses/{id}` | Update a course |
+| DELETE | `/courses/{id}` | Delete a course |
+| GET | `/assignments/` | List user's assignments |
+| GET | `/assignments/upcoming` | Get upcoming (non-completed) sorted by due date |
+| POST | `/assignments/` | Create an assignment |
+| PATCH | `/assignments/{id}` | Update an assignment |
+| DELETE | `/assignments/{id}` | Delete an assignment |
 
 ## Deployment
 
@@ -81,18 +90,8 @@ uv run python -m lms_backend.seed_assignments
 - **OS:** Ubuntu 24.04 (or compatible Linux distribution)
 - **Docker:** Version 24.0 or later
 - **Docker Compose:** Version 2.20 or later
-- **Git:** For cloning the repository
 
-### What's Included
-The application consists of the following services (orchestrated via Docker Compose):
-- **backend:** FastAPI application server (Python)
-- **postgres:** PostgreSQL database
-- **client-web-react:** React web interface
-- **caddy:** Reverse proxy and static file server
-- **pgadmin:** Database administration tool (optional)
-- **otel-collector, victorialogs, victoriatraces:** Observability stack
-
-### Step-by-Step Deployment
+### Step-by-Step Instructions
 
 1. **Clone the repository:**
    ```bash
@@ -104,62 +103,42 @@ The application consists of the following services (orchestrated via Docker Comp
    ```bash
    cp .env.docker.example .env
    # Edit .env and set appropriate values
-   # At minimum, set:
-   # - LMS_API_KEY=your_secret_api_key
    ```
 
-3. **Start all services:**
+3. **Create data directory:**
    ```bash
-   docker compose up -d
+   mkdir -p data/postgres
+   chmod 777 data/postgres
    ```
 
-4. **Wait for services to initialize:**
+4. **Start all services:**
    ```bash
-   # Check service health
-   docker compose ps
-   
-   # View logs
-   docker compose logs -f backend
+   docker compose -f docker-compose.v1.yml up -d --build
    ```
 
-5. **Sync data from autochecker (if applicable):**
+5. **Wait for services to initialize:**
    ```bash
-   curl -X POST http://localhost:42002/pipeline/sync \
-     -H "Authorization: Bearer $LMS_API_KEY"
+   docker compose -f docker-compose.v1.yml ps
+   # All services should show "healthy" or "Up" status
    ```
 
-6. **Seed sample assignment data (optional):**
-   ```bash
-   docker compose exec backend uv run python -m lms_backend.seed_assignments
-   ```
+6. **Access the application:**
+   - Web UI: `http://<YOUR_VM_IP>:42002`
+   - API Docs: `http://<YOUR_VM_IP>:42002/docs`
 
-7. **Access the application:**
-   - Web UI: `http://localhost:42002`
-   - API Docs: `http://localhost:42002/docs`
-
-### Port Mapping
-
-| Service | Host Port | Container Port |
-|---------|-----------|----------------|
-| Caddy (main entry point) | 42002 | 80 |
-| Backend API (direct) | 42001 | 8000 |
-| PostgreSQL | 42004 | 5432 |
-| pgAdmin | 42003 | 80 |
-
-### Security Notes
-
-- The API key should be kept secret and rotated regularly
-- pgAdmin and observability tools are restricted to private networks only
-- All services run on an isolated Docker network
+### Production Notes
+- Change `JWT_SECRET` in `.env` for production
+- Use HTTPS with Caddy's automatic TLS (configure domain in Caddyfile)
+- The PostgreSQL data volume persists across restarts at `data/postgres/`
 
 ## Technology Stack
 
-- **Backend:** FastAPI (Python), async SQLAlchemy
+- **Backend:** FastAPI (Python 3.14), async SQLAlchemy, PyJWT, bcrypt
 - **Database:** PostgreSQL 18
 - **Frontend:** React 18, TypeScript, Vite
 - **API Gateway:** Caddy reverse proxy
 - **Containerization:** Docker Compose
-- **Observability:** OpenTelemetry, VictoriaLogs, VictoriaTraces
+- **Package Management:** uv (Python), pnpm (Node.js)
 
 ## License
 
