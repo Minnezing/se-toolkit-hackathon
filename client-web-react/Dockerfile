@@ -12,6 +12,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build
 
-# Stage 2: Copy build output
+# Stage 2: Copy build output and keep container alive for volume mount
 FROM alpine
 COPY --from=builder /app/dist /output/
+CMD ["tail", "-f", "/dev/null"]
