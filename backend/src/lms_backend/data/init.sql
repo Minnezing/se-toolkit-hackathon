@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS assignment (
     description TEXT NOT NULL DEFAULT '',
     due_date TIMESTAMP NOT NULL,
     max_score DOUBLE PRECISION NOT NULL DEFAULT 100,
-    status VARCHAR(50) NOT NULL DEFAULT 'pending',  -- pending, in_progress, submitted, completed, overdue
+    status VARCHAR(50) NOT NULL DEFAULT 'pending',  -- pending, completed
     priority INTEGER NOT NULL DEFAULT 0,  -- 0-10, higher = more important
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

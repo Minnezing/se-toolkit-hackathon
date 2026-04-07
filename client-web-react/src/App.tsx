@@ -521,10 +521,7 @@ function EditAssignmentForm({
             }
           >
             <option value="pending">Pending</option>
-            <option value="in_progress">In Progress</option>
-            <option value="submitted">Submitted</option>
             <option value="completed">Completed</option>
-            <option value="overdue">Overdue</option>
           </select>
         </div>
 
@@ -973,23 +970,20 @@ function getUrgency(
   dueDate: string,
   status: string
 ): { class: string; text: string } {
-  if (status === 'completed') return { class: 'urgency-green', text: 'Completed' }
+  if (status === 'completed') return { class: 'urgency-green', text: '✅ Completed' }
 
   const now = new Date()
   const due = new Date(dueDate)
   const diffDays = (due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
 
   if (diffDays < 0) {
-    return { class: 'urgency-red', text: `${Math.abs(Math.floor(diffDays))} days overdue` }
+    return { class: 'urgency-red', text: `🔴 ${Math.abs(Math.floor(diffDays))} days overdue` }
   }
-  if (diffDays < 1) return { class: 'urgency-red', text: 'Due today' }
+  if (diffDays < 1) return { class: 'urgency-red', text: '🔴 Due today' }
   if (diffDays < 3) {
-    return { class: 'urgency-red', text: `${Math.ceil(diffDays)} days left` }
+    return { class: 'urgency-red', text: `🟡 ${Math.ceil(diffDays)} days left` }
   }
-  if (diffDays < 7) {
-    return { class: 'urgency-yellow', text: `${Math.ceil(diffDays)} days left` }
-  }
-  return { class: 'urgency-green', text: `${Math.ceil(diffDays)} days left` }
+  return { class: 'urgency-green', text: `🟢 ${Math.ceil(diffDays)} days left` }
 }
 
 function formatDate(dateStr: string): string {

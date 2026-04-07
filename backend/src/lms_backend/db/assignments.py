@@ -51,12 +51,10 @@ async def read_assignment(session: AsyncSession, assignment_id: int) -> Assignme
 async def read_upcoming_assignments(
     session: AsyncSession, course_id: int | None = None
 ) -> list[Assignment]:
-    """Read upcoming assignments sorted by due date (most urgent first)."""
+    """Read all non-completed assignments sorted by due date."""
     try:
-        now = datetime.now()
         query = (
             select(Assignment)
-            .where(Assignment.due_date >= now)
             .where(Assignment.status != "completed")
             .order_by(Assignment.due_date)
         )
@@ -68,7 +66,7 @@ async def read_upcoming_assignments(
             extra={
                 "event": "db_query",
                 "table": "assignment",
-                "operation": "select_upcoming",
+                "operation": "select_all",
             },
         )
         result = await session.exec(query)
@@ -79,7 +77,7 @@ async def read_upcoming_assignments(
             extra={
                 "event": "db_query",
                 "table": "assignment",
-                "operation": "select_upcoming",
+                "operation": "select_all",
                 "error": str(exc),
             },
         )
