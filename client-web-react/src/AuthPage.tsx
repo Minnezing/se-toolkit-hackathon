@@ -54,6 +54,8 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
     }
   }
 
+  const hasError = error.length > 0
+
   return (
     <div className="auth-page">
       <div className="auth-card">
@@ -62,39 +64,43 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
           {isLogin ? 'Sign in to your account' : 'Create a new account'}
         </p>
 
-        {error && <div className="auth-error">{error}</div>}
+        {error && (
+          <div className="auth-error" role="alert">
+            ⚠️ {error}
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form onSubmit={handleSubmit} className="auth-form" noValidate>
           {!isLogin && (
-            <div className="form-group">
+            <div className={`form-group ${hasError ? 'has-error' : ''}`}>
               <label>Display Name</label>
               <input
                 type="text"
                 value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
+                onChange={(e) => { setDisplayName(e.target.value); setError('') }}
                 placeholder="Your name"
                 required
               />
             </div>
           )}
 
-          <div className="form-group">
+          <div className={`form-group ${hasError ? 'has-error' : ''}`}>
             <label>Email</label>
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); setError('') }}
               placeholder="you@example.com"
               required
             />
           </div>
 
-          <div className="form-group">
+          <div className={`form-group ${hasError ? 'has-error' : ''}`}>
             <label>Password</label>
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => { setPassword(e.target.value); setError('') }}
               placeholder={isLogin ? 'Enter your password' : 'At least 6 characters'}
               required
               minLength={6}
