@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS course (
 -- Assignment: tasks with deadlines for each course
 CREATE TABLE IF NOT EXISTS assignment (
     id SERIAL PRIMARY KEY,
-    course_id INTEGER NOT NULL REFERENCES course(id),
+    course_id INTEGER NOT NULL REFERENCES course(id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     due_date TIMESTAMP NOT NULL,

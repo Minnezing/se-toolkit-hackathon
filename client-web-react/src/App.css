@@ -557,6 +557,11 @@ body {
   color: #9ca3af;
 }
 
+.archive-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .app {

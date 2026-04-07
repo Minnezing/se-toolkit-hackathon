@@ -100,7 +100,11 @@ function App() {
               />
             )}
             {page === 'courses' && (
-              <Courses courses={courses} onCourseAdded={loadData} />
+              <Courses
+                courses={courses}
+                assignments={assignments}
+                onCourseAdded={loadData}
+              />
             )}
           </>
         )}
@@ -123,7 +127,24 @@ function Dashboard({
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null)
   const [showArchive, setShowArchive] = useState(false)
   const [archive, setArchive] = useState<Assignment[]>([])
+  const [editingArchiveItem, setEditingArchiveItem] = useState<Assignment | null>(null)
   const [archiveLoading, setArchiveLoading] = useState(false)
+
+  // Load archive count on mount
+  useEffect(() => {
+    loadArchiveCount()
+  }, [])
+
+  async function loadArchiveCount() {
+    try {
+      const res = await fetch('/assignments/?status=completed')
+      if (!res.ok) return
+      const data = await res.json()
+      setArchive(data)
+    } catch (err) {
+      // Silently fail
+    }
+  }
 
   async function loadArchive() {
     if (archive.length > 0) {
@@ -142,6 +163,26 @@ function Dashboard({
       alert(`Error: ${err.message}`)
     } finally {
       setArchiveLoading(false)
+    }
+  }
+
+  async function handleArchiveDelete(id: number) {
+    if (!confirm('Delete this completed assignment?')) return
+
+    try {
+      const res = await fetch(`/assignments/${id}`, {
+        method: 'DELETE',
+      })
+
+      if (!res.ok && res.status !== 204) {
+        const err = await res.json()
+        throw new Error(err.detail || 'Failed to delete')
+      }
+
+      setArchive(archive.filter(a => a.id !== id))
+      onReload()
+    } catch (err: any) {
+      alert(`Error: ${err.message}`)
     }
   }
 
@@ -219,6 +260,20 @@ function Dashboard({
               Close
             </button>
           </div>
+
+          {editingArchiveItem && (
+            <EditAssignmentForm
+              assignment={editingArchiveItem}
+              courses={courses}
+              onSuccess={() => {
+                setEditingArchiveItem(null)
+                loadArchive()
+                onReload()
+              }}
+              onCancel={() => setEditingArchiveItem(null)}
+            />
+          )}
+
           {archive.length === 0 ? (
             <p className="no-data">No completed assignments yet.</p>
           ) : (
@@ -230,8 +285,24 @@ function Dashboard({
                   </span>
                   <span className="archive-title">{assignment.title}</span>
                   <span className="archive-date">
-                    Completed: {formatDate(assignment.updated_at)}
+                    {formatDate(assignment.updated_at)}
                   </span>
+                  <div className="archive-actions">
+                    <button
+                      className="btn-icon"
+                      onClick={() => setEditingArchiveItem(assignment)}
+                      title="Edit"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      className="btn-icon btn-danger"
+                      onClick={() => handleArchiveDelete(assignment.id)}
+                      title="Delete"
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -621,16 +692,26 @@ function AddAssignmentForm({
 // Courses Page
 function Courses({
   courses,
+  assignments,
   onCourseAdded,
 }: {
   courses: Course[]
+  assignments: Assignment[]
   onCourseAdded: () => void
 }) {
   const [showForm, setShowForm] = useState(false)
   const [editingCourse, setEditingCourse] = useState<Course | null>(null)
 
   async function handleDeleteCourse(id: number) {
-    if (!confirm('Are you sure? This will NOT delete assignments in this course.')) return
+    const course = courses.find(c => c.id === id)
+    const hasAssignments = assignments.some(a => a.course_id === id)
+    
+    let confirmMsg = `Delete "${course?.name}"?`
+    if (hasAssignments) {
+      confirmMsg += '\n\n⚠️ This will also DELETE all assignments in this course!'
+    }
+    
+    if (!confirm(confirmMsg)) return
 
     try {
       const res = await fetch(`/courses/${id}`, {
