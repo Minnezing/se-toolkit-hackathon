@@ -4,8 +4,8 @@ An intelligent assignment tracker that aggregates all your deadlines in one plac
 
 ## Demo
 
-![Login Page](./docs/screenshots/login.png)
-![Dashboard](./docs/screenshots/dashboard.png)
+![Login Page](./docs/screenshots/login.jpg)
+![Dashboard](./docs/screenshots/dashboard.jpg)
 
 ## Product Context
 
