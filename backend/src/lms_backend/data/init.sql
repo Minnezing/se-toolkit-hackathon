@@ -33,9 +33,9 @@ CREATE TABLE IF NOT EXISTS assignment (
 );
 
 -- Seed default user with one course
--- Password: "password123" (hashed with bcrypt, rounds=12)
+-- Password: "password123" (hashed with bcrypt)
 INSERT INTO "user" (email, password_hash, display_name) VALUES
-    ('demo@demo.com', '$2b$12$LJ3m4ys1Lk0MlDx3Gd5y4uOKqGv5g0Vz6s4Xv7k8qN9mJ2pR5tW6e', 'Demo User');
+    ('demo@demo.com', '$2b$12$LK.jDdsZrOmeRS7fFavwKu4cSvvwhYyOKmrCef1A63Yz4pSR67uFC', 'Demo User');
 
 INSERT INTO course (user_id, name, color)
     SELECT id, 'Software Engineering Toolkit', '#3b82f6' FROM "user" WHERE email = 'demo@demo.com';

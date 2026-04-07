@@ -1,22 +1,16 @@
 [tool.uv.workspace]
 members = [
   "backend",
-  "qwen-code-api",
-  "mcp/mcp-lms",
-  "nanobot",
-  "nanobot-websocket-channel/nanobot-webchat",
-  "nanobot-websocket-channel/mcp-webchat",
-  "mcp/mcp-obs",
-  # "mcp/mcp-obs",
+  # "qwen-code-api",
+  # "mcp/mcp-lms",
+  # "nanobot",
   # "nanobot-websocket-channel/nanobot-webchat",
-  # "nanobot-websocket-channel/client-telegram-bot",
+  # "nanobot-websocket-channel/mcp-webchat",
+  # "mcp/mcp-obs",
 ]
 
 [tool.uv.sources]
-mcp-lms = { path = "mcp/mcp-lms", editable = true }
-# mcp-obs = { path = "mcp/mcp-obs", editable = true }
-# nanobot-webchat = { path = "nanobot-websocket-channel/nanobot-webchat", editable = true }
-# client-telegram-bot = { path = "nanobot-websocket-channel/client-telegram-bot", editable = true }
+# mcp-lms = { path = "mcp/mcp-lms", editable = true }
 
 [dependency-groups]
 dev = [
