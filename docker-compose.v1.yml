@@ -14,8 +14,8 @@ services:
     ports:
       - ${POSTGRES_HOST_ADDRESS:-127.0.0.1}:${POSTGRES_HOST_PORT:-42004}:5432
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./backend/src/lms_backend/data/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/18/docker
+      - ./backend/src/lms_backend/data/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test:
         [
