@@ -36,7 +36,6 @@ function App() {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showAddForm, setShowAddForm] = useState(false)
 
   // Fetch data on mount
   useEffect(() => {
@@ -97,12 +96,7 @@ function App() {
               <Dashboard
                 assignments={assignments}
                 courses={courses}
-                showAddForm={showAddForm}
-                onToggleForm={() => setShowAddForm(!showAddForm)}
-                onAddSuccess={() => {
-                  setShowAddForm(false)
-                  loadData()
-                }}
+                onReload={loadData}
               />
             )}
             {page === 'courses' && (
@@ -119,34 +113,75 @@ function App() {
 function Dashboard({
   assignments,
   courses,
-  showAddForm,
-  onToggleForm,
-  onAddSuccess,
+  onReload,
 }: {
   assignments: Assignment[]
   courses: Course[]
-  showAddForm: boolean
-  onToggleForm: () => void
-  onAddSuccess: () => void
+  onReload: () => void
 }) {
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null)
+
+  async function handleDelete(id: number) {
+    if (!confirm('Are you sure you want to delete this assignment?')) return
+
+    try {
+      const res = await fetch(`/assignments/${id}`, {
+        method: 'DELETE',
+      })
+
+      if (!res.ok && res.status !== 204) {
+        const err = await res.json()
+        throw new Error(err.detail || 'Failed to delete assignment')
+      }
+
+      onReload()
+    } catch (err: any) {
+      alert(`Error: ${err.message}`)
+    }
+  }
+
   return (
     <div className="dashboard">
       <div className="dashboard-header">
         <h2>Upcoming Assignments</h2>
-        <button className="btn-primary" onClick={onToggleForm}>
+        <button className="btn-primary" onClick={() => {
+          setEditingAssignment(null)
+          setShowAddForm(!showAddForm)
+        }}>
           {showAddForm ? 'Cancel' : '+ Add Assignment'}
         </button>
       </div>
 
-      {showAddForm && (
+      {showAddForm && !editingAssignment && (
         <AddAssignmentForm
           courses={courses}
-          onSuccess={onAddSuccess}
-          onCancel={onToggleForm}
+          onSuccess={() => {
+            setShowAddForm(false)
+            onReload()
+          }}
+          onCancel={() => setShowAddForm(false)}
         />
       )}
 
-      <AssignmentList assignments={assignments} courses={courses} />
+      {editingAssignment && (
+        <EditAssignmentForm
+          assignment={editingAssignment}
+          courses={courses}
+          onSuccess={() => {
+            setEditingAssignment(null)
+            onReload()
+          }}
+          onCancel={() => setEditingAssignment(null)}
+        />
+      )}
+
+      <AssignmentList
+        assignments={assignments}
+        courses={courses}
+        onEdit={setEditingAssignment}
+        onDelete={handleDelete}
+      />
     </div>
   )
 }
@@ -155,9 +190,13 @@ function Dashboard({
 function AssignmentList({
   assignments,
   courses,
+  onEdit,
+  onDelete,
 }: {
   assignments: Assignment[]
   courses: Course[]
+  onEdit: (assignment: Assignment) => void
+  onDelete: (id: number) => void
 }) {
   if (assignments.length === 0) {
     return <p className="no-data">No upcoming assignments! 🎉</p>
@@ -170,6 +209,8 @@ function AssignmentList({
           key={assignment.id}
           assignment={assignment}
           course={courses.find((c) => c.id === assignment.course_id)}
+          onEdit={onEdit}
+          onDelete={onDelete}
         />
       ))}
     </div>
@@ -180,9 +221,13 @@ function AssignmentList({
 function AssignmentCard({
   assignment,
   course,
+  onEdit,
+  onDelete,
 }: {
   assignment: Assignment
   course?: Course
+  onEdit: (assignment: Assignment) => void
+  onDelete: (id: number) => void
 }) {
   const urgency = getUrgency(assignment.due_date, assignment.status)
   const courseColor = course?.color || '#3b82f6'
@@ -193,9 +238,14 @@ function AssignmentCard({
         <span className="course-badge" style={{ backgroundColor: courseColor }}>
           {course?.name || 'Unknown'}
         </span>
-        <span className={`status-badge status-${assignment.status}`}>
-          {assignment.status}
-        </span>
+        <div className="card-actions">
+          <button className="btn-icon" onClick={() => onEdit(assignment)} title="Edit">
+            ✏️
+          </button>
+          <button className="btn-icon btn-danger" onClick={() => onDelete(assignment.id)} title="Delete">
+            🗑️
+          </button>
+        </div>
       </div>
 
       <h3 className="card-title">{assignment.title}</h3>
@@ -220,6 +270,141 @@ function AssignmentCard({
           </span>
         )}
       </div>
+    </div>
+  )
+}
+
+// Edit Assignment Form
+function EditAssignmentForm({
+  assignment,
+  courses,
+  onSuccess,
+  onCancel,
+}: {
+  assignment: Assignment
+  courses: Course[]
+  onSuccess: () => void
+  onCancel: () => void
+}) {
+  const [formData, setFormData] = useState({
+    title: assignment.title,
+    description: assignment.description,
+    due_date: assignment.due_date.slice(0, 16), // Format for datetime-local
+    max_score: assignment.max_score,
+    priority: assignment.priority,
+    status: assignment.status,
+  })
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setSubmitting(true)
+    setError('')
+
+    try {
+      const res = await fetch(`/assignments/${assignment.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          max_score: Number(formData.max_score),
+          priority: Number(formData.priority),
+        }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.detail || 'Failed to update assignment')
+      }
+
+      onSuccess()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="form-container">
+      <h3>Edit Assignment</h3>
+      {error && <div className="form-error">{error}</div>}
+
+      <form onSubmit={handleSubmit} className="assignment-form">
+        <div className="form-group">
+          <label>Title *</label>
+          <input
+            type="text"
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <label>Description</label>
+          <textarea
+            value={formData.description}
+            onChange={(e) =>
+              setFormData({ ...formData, description: e.target.value })
+            }
+            rows={2}
+          />
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label>Due Date *</label>
+            <input
+              type="datetime-local"
+              value={formData.due_date}
+              onChange={(e) =>
+                setFormData({ ...formData, due_date: e.target.value })
+              }
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Priority (0-10)</label>
+            <input
+              type="number"
+              min="0"
+              max="10"
+              value={formData.priority}
+              onChange={(e) =>
+                setFormData({ ...formData, priority: Number(e.target.value) })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label>Status</label>
+          <select
+            value={formData.status}
+            onChange={(e) =>
+              setFormData({ ...formData, status: e.target.value })
+            }
+          >
+            <option value="pending">Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="submitted">Submitted</option>
+            <option value="completed">Completed</option>
+            <option value="overdue">Overdue</option>
+          </select>
+        </div>
+
+        <div className="form-actions">
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Updating...' : 'Update Assignment'}
+          </button>
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </form>
     </div>
   )
 }
@@ -381,20 +566,56 @@ function Courses({
   onCourseAdded: () => void
 }) {
   const [showForm, setShowForm] = useState(false)
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null)
+
+  async function handleDeleteCourse(id: number) {
+    if (!confirm('Are you sure? This will NOT delete assignments in this course.')) return
+
+    try {
+      const res = await fetch(`/courses/${id}`, {
+        method: 'DELETE',
+      })
+
+      if (!res.ok && res.status !== 204) {
+        const err = await res.json()
+        throw new Error(err.detail || 'Failed to delete course')
+      }
+
+      onCourseAdded()
+    } catch (err: any) {
+      alert(`Error: ${err.message}`)
+    }
+  }
 
   return (
     <div className="courses-page">
       <div className="courses-header">
         <h2>Your Courses</h2>
-        <button className="btn-primary" onClick={() => setShowForm(!showForm)}>
+        <button className="btn-primary" onClick={() => {
+          setEditingCourse(null)
+          setShowForm(!showForm)
+        }}>
           {showForm ? 'Cancel' : '+ Add Course'}
         </button>
       </div>
 
-      {showForm && <AddCourseForm onSuccess={() => {
-        setShowForm(false)
-        onCourseAdded()
-      }} />}
+      {showForm && !editingCourse && (
+        <AddCourseForm onSuccess={() => {
+          setShowForm(false)
+          onCourseAdded()
+        }} />
+      )}
+
+      {editingCourse && (
+        <EditCourseForm
+          course={editingCourse}
+          onSuccess={() => {
+            setEditingCourse(null)
+            onCourseAdded()
+          }}
+          onCancel={() => setEditingCourse(null)}
+        />
+      )}
 
       {courses.length === 0 ? (
         <p className="no-data">No courses yet. Add your first course!</p>
@@ -406,7 +627,25 @@ function Courses({
               className="course-card"
               style={{ borderLeftColor: course.color }}
             >
-              <h3>{course.name}</h3>
+              <div className="course-card-header">
+                <h3>{course.name}</h3>
+                <div className="card-actions">
+                  <button
+                    className="btn-icon"
+                    onClick={() => setEditingCourse(course)}
+                    title="Edit"
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    className="btn-icon btn-danger"
+                    onClick={() => handleDeleteCourse(course.id)}
+                    title="Delete"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
               <span
                 className="course-color"
                 style={{ backgroundColor: course.color }}
@@ -415,6 +654,95 @@ function Courses({
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+// Edit Course Form
+function EditCourseForm({
+  course,
+  onSuccess,
+  onCancel,
+}: {
+  course: Course
+  onSuccess: () => void
+  onCancel: () => void
+}) {
+  const [name, setName] = useState(course.name)
+  const [color, setColor] = useState(course.color)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const colors = [
+    '#3b82f6', '#22c55e', '#f59e0b', '#ef4444',
+    '#8b5cf6', '#ec4899', '#14b8a6', '#f97316',
+  ]
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setSubmitting(true)
+    setError('')
+
+    try {
+      const res = await fetch(`/courses/${course.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, color }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.detail || 'Failed to update course')
+      }
+
+      onSuccess()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="form-container">
+      <h3>Edit Course</h3>
+      {error && <div className="form-error">{error}</div>}
+
+      <form onSubmit={handleSubmit} className="course-form">
+        <div className="form-group">
+          <label>Course Name *</label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <label>Color</label>
+          <div className="color-picker">
+            {colors.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`color-option ${color === c ? 'selected' : ''}`}
+                style={{ backgroundColor: c }}
+                onClick={() => setColor(c)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="form-actions">
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Updating...' : 'Update Course'}
+          </button>
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </form>
     </div>
   )
 }

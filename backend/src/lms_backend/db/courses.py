@@ -48,3 +48,33 @@ async def create_course(
     await session.commit()
     await session.refresh(course)
     return course
+
+
+async def update_course(
+    session: AsyncSession,
+    course_id: int,
+    **kwargs,
+) -> Course | None:
+    """Update an existing course."""
+    course = await session.get(Course, course_id)
+    if course is None:
+        return None
+    
+    for key, value in kwargs.items():
+        if value is not None and hasattr(course, key):
+            setattr(course, key, value)
+    
+    session.add(course)
+    await session.commit()
+    await session.refresh(course)
+    return course
+
+
+async def delete_course(session: AsyncSession, course_id: int) -> bool:
+    """Delete a course from the database."""
+    course = await session.get(Course, course_id)
+    if course is None:
+        return False
+    await session.delete(course)
+    await session.commit()
+    return True

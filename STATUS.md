@@ -1,214 +1,213 @@
 # ✅ V1 STATUS: WORKING & READY FOR TA DEMO
 
-## Current Status
-**All systems operational** - Tested and verified on April 7, 2026
+**Last Updated:** April 7, 2026, 08:30 UTC
 
 ---
 
-## 🚀 What's Working
+## 🎯 What V1 Actually Is
 
-### Backend API (FastAPI + PostgreSQL)
-✅ **All endpoints tested and working:**
-- `GET /assignments/` - List all assignments (with optional filters)
-- `GET /assignments/upcoming` - Upcoming assignments sorted by urgency ⭐ **CORE FEATURE**
-- `GET /assignments/{id}` - Get single assignment
+**Assignment Deadline Manager** - A web app where students can:
+1. **Add courses** (e.g., Python, Web Dev, Database Systems)
+2. **Create assignments** with title, description, due date, and priority
+3. **View upcoming deadlines** as color-coded cards sorted by urgency
+4. **No API key needed** - just open the browser and use it
+
+**This is a real, usable product** - not just an API preview.
+
+---
+
+## 🚀 What's Working (Tested & Verified)
+
+### ✅ Backend API (FastAPI + PostgreSQL)
+
+**Courses:**
+- `GET /courses/` - List all courses
+- `POST /courses/` - Create a course (name + color)
+
+**Assignments:**
+- `GET /assignments/` - List all assignments
+- `GET /assignments/upcoming` - Upcoming assignments sorted by due date
 - `POST /assignments/` - Create assignment
 - `PATCH /assignments/{id}` - Update assignment
+- `DELETE /assignments/{id}` - Delete assignment
 
-**Verified with curl:**
-```bash
-# Returns 5 upcoming assignments sorted by due_date
-curl http://localhost:42001/assignments/upcoming \
-  -H "Authorization: Bearer dev-api-key-12345"
+### ✅ Web Interface (React)
 
-# Returns all assignments
-curl http://localhost:42001/assignments/ \
-  -H "Authorization: Bearer dev-api-key-12345"
+**Dashboard Page:**
+- Shows upcoming assignment cards with:
+  - Course name (colored badge)
+  - Assignment title & description
+  - Due date + human-readable time remaining
+  - Priority indicator (0-10)
+  - Color-coded urgency:
+    - 🔴 Red: <3 days or overdue
+    - 🟡 Yellow: 3-7 days
+    - 🟢 Green: 7+ days
+- "+ Add Assignment" button with full form:
+  - Select course dropdown
+  - Title, description
+  - Date/time picker for due date
+  - Priority slider (0-10)
+
+**Courses Page:**
+- Shows course cards with colors
+- "+ Add Course" button with form:
+  - Course name input
+  - Color picker (8 preset colors)
+
+### ✅ Docker Services
+
+| Service | Status | Port |
+|---------|--------|------|
+| postgres | ✅ healthy | 42004 |
+| backend | ✅ running | 42001 |
+| caddy + react | ✅ running | 42002 |
+
+### ✅ Sample Data
+
+**4 courses pre-seeded:**
+1. Python Programming (blue)
+2. Web Development (green)
+3. Database Systems (orange)
+4. Software Engineering (red)
+
+---
+
+## 🎮 How TA Will Test It
+
+### Step 1: Open the App
 ```
-
-### Database (PostgreSQL)
-✅ **Schema created:**
-- `item` table (4 sample labs)
-- `learner` table (1 sample student)
-- `assignment` table (6 sample assignments with varying due dates)
-- `interacts` table (from base LMS)
-
-### Web Interface (React)
-✅ **All features working:**
-- Token authentication
-- Three navigation tabs: Items, Assignments, Dashboard
-- Assignments page with:
-  - Color-coded urgency (red/yellow/green rows)
-  - Status filter dropdown
-  - Summary statistics cards
-  - Time remaining calculations
-  - Responsive table layout
-
-**Access points:**
-- Main UI: `http://localhost:42002`
-- API Docs (Swagger): `http://localhost:42002/docs`
-- Direct API: `http://localhost:42001`
-- pgAdmin: `http://localhost:42003`
-
-### Docker Services
-✅ **All 4 services running:**
-- backend (healthy)
-- postgres (healthy)
-- caddy (serving UI + proxy)
-- client-web-react (built and mounted)
-- pgadmin (database admin tool)
-
----
-
-## 📊 Sample Data Created
-
-### 4 Labs
-1. Lab 1: Introduction to Python
-2. Lab 2: Web Development
-3. Lab 3: Database Design
-4. Lab 4: Docker & Deployment
-
-### 6 Assignments
-| # | Title | Due Date | Status | Urgency |
-|---|-------|----------|--------|---------|
-| 1 | Python Basics - Final Submission | Apr 9 (2 days) | pending | 🔴 RED |
-| 2 | Web Dev - HTML/CSS Exercise | Apr 12 (5 days) | pending | 🟡 YELLOW |
-| 3 | Database Design Project | Apr 17 (10 days) | pending | 🟢 GREEN |
-| 4 | Docker Deployment Assignment | Apr 21 (14 days) | pending | 🟢 GREEN |
-| 5 | Python Warm-up Exercise | Apr 6 (OVERDUE) | pending | 🔴 RED |
-| 6 | JavaScript Basics | Apr 10 (3 days) | submitted | 🟡 YELLOW |
-
----
-
-## 🎯 How to Demo to TA
-
-### Option 1: Local Testing (Currently Running)
-```bash
-# Services are already running!
-# Just open browser:
 http://localhost:42002
-
-# Enter API key: dev-api-key-12345
-# Click "Assignments" tab
-# Show features!
 ```
 
-### Option 2: VM Deployment (For TA Presentation)
+### Step 2: Add a Course (if needed)
+1. Click "Courses" tab
+2. Click "+ Add Course"
+3. Enter name: "Machine Learning"
+4. Pick a color
+5. Click "Create Course"
 
-**Step 1: Push to GitHub**
+### Step 3: Add an Assignment
+1. Click "Dashboard" tab
+2. Click "+ Add Assignment"
+3. Fill form:
+   - Course: Select from dropdown
+   - Title: "Homework 3"
+   - Description: "Complete exercises 1-5"
+   - Due Date: Pick from calendar
+   - Priority: 7
+4. Click "Create Assignment"
+
+### Step 4: View Results
+- Assignment appears as a card
+- Color-coded by urgency
+- Shows time remaining
+- Can add more to see sorting
+
+### Step 5: Test API (optional)
+```
+http://localhost:42002/docs
+```
+- Swagger UI with all endpoints
+- Try it out directly in browser
+
+---
+
+## 📁 Project Structure
+
+```
+assignment-deadline-manager/
+├── backend/                          # FastAPI backend
+│   └── src/lms_backend/
+│       ├── main.py                   # App entry, routes registration
+│       ├── settings.py               # Config (simplified)
+│       ├── database.py               # DB connection
+│       ├── data/init.sql             # Schema + seed courses
+│       ├── models/
+│       │   ├── course.py             # Course model
+│       │   └── assignment.py         # Assignment models
+│       ├── db/
+│       │   ├── courses.py            # Course CRUD
+│       │   └── assignments.py        # Assignment CRUD
+│       └── routers/
+│           ├── courses.py            # /courses/* endpoints
+│           └── assignments.py        # /assignments/* endpoints
+├── client-web-react/                 # React frontend
+│   └── src/
+│       ├── App.tsx                   # Main app + all pages
+│       ├── App.css                   # All styles
+│       └── main.tsx                  # Entry point
+├── caddy/
+│   └── Caddyfile                     # Reverse proxy config
+├── docker-compose.v1.yml             # V1 services (3 services)
+├── .env                              # Environment variables
+└── README.md                         # Project documentation
+```
+
+---
+
+## 📝 Git Commits
+
+```
+02e4458 - refactor: redesign V1 as usable assignment tracker web app
+fd6a772 - feat: add V1 docker-compose and sample data script
+0ef4237 - chore: add .env to .gitignore to prevent committing secrets
+b408824 - docs: add V1 summary and quick start guide for TA demo
+7db0b83 - feat: implement V1 assignment deadline tracker
+9f7f821 - Initial commit: base from se-toolkit-lab-8
+```
+
+---
+
+## ✨ vs. Approved Specification
+
+| Requirement | Status | How It's Met |
+|-------------|--------|--------------|
+| **End user:** Students managing assignments | ✅ | Dashboard for tracking deadlines |
+| **Problem:** Keep track of deadlines | ✅ | Visual cards with urgency colors |
+| **Product idea:** Aggregate deadlines in one place | ✅ | All assignments shown on dashboard |
+| **Core feature:** Dashboard sorted by urgency | ✅ | Auto-sorted by due date, color-coded |
+| **Additional feature:** AI chat agent (V2) | ⏳ | Planned for V2 |
+| **Backend** | ✅ | FastAPI with PostgreSQL |
+| **Database** | ✅ | PostgreSQL with courses + assignments |
+| **Client** | ✅ | React web app with full CRUD |
+
+---
+
+## 🚢 Deployment
+
+### Local Testing (Currently Running)
 ```bash
-cd /home/minnezing/UI/toolkit/se-toolkit-hackathon/assignment-deadline-manager
+cd assignment-deadline-manager
+docker compose -f docker-compose.v1.yml up -d
+# Open: http://localhost:42002
+```
+
+### VM Deployment
+```bash
+# Push to GitHub
 git remote add origin https://github.com/YOUR_USERNAME/se-toolkit-hackathon.git
 git push -u origin master
-```
 
-**Step 2: On University VM**
-```bash
-# Clone repository
-git clone https://github.com/YOUR_USERNAME/se-toolkit-hackathon.git
-cd se-toolkit-hackathon
-
-# Copy and edit .env
-cp .env.docker.example .env
-# Set LMS_API_KEY=your-secret-key
-
-# Start services
+# On VM:
+git clone <your-repo-url>
+cd se-toolkit-hackathon/assignment-deadline-manager
 docker compose -f docker-compose.v1.yml up -d
-
-# Wait for healthy database
-docker compose -f docker-compose.v1.yml ps
-
-# Create sample data
-bash scripts/create-sample-data.sh
-
-# Access at VM's IP:42002
-# http://<VM_IP>:42002
+# Access at: http://<VM_IP>:42002
 ```
 
 ---
 
-## 📁 Key Files
-
-### Implementation
-- `backend/src/lms_backend/models/assignment.py` - Data models
-- `backend/src/lms_backend/db/assignments.py` - CRUD operations
-- `backend/src/lms_backend/routers/assignments.py` - API routes
-- `client-web-react/src/Assignments.tsx` - React dashboard
-- `backend/src/lms_backend/data/init.sql` - Database schema (updated)
-
-### Configuration
-- `.env` - Environment variables (not committed)
-- `docker-compose.v1.yml` - Simplified V1 docker setup
-- `caddy/Caddyfile` - Reverse proxy (updated with /assignments* route)
-
-### Scripts
-- `scripts/create-sample-data.sh` - Generates test data
-
-### Documentation
-- `README.md` - Complete project docs
-- `QUICK_START.md` - Step-by-step demo guide
-- `V1_SUMMARY.md` - Technical implementation summary
-
----
-
-## ✨ Features to Show TA
-
-1. **Color-Coded Urgency** (Core Feature)
-   - Red rows = overdue/due in <3 days
-   - Yellow rows = due in 3-7 days
-   - Green rows = due in 7+ days
-
-2. **Status Filtering**
-   - Show all assignments
-   - Filter by: pending, submitted, graded, overdue
-
-3. **Summary Statistics**
-   - Total assignments count
-   - "Due soon" count (red urgency)
-   - "Completed" count
-
-4. **Time Remaining**
-   - Human-readable: "2 days left", "1 day overdue"
-   - Sorted by urgency (most urgent first)
-
-5. **API Documentation**
-   - Swagger UI at /docs
-   - Interactive API testing
-
----
-
-## 🐛 Known Issues & Limitations
-
-- None for V1! All core features working as designed.
-
----
-
-## 📋 Next Steps for V2 (After TA Feedback)
-
-1. Get TA feedback during demo
-2. Note feedback points
-3. Implement V2 features:
-   - AI chat agent (nanobot integration)
-   - MCP tools for assignment queries
-   - Priority scoring algorithm
-   - Smart notifications
-4. Deploy to production VM
-5. Record demo video
-6. Create presentation slides
-
----
-
-## 🎉 Ready for Task 3 Approval!
+## 🎉 Ready for Task 3!
 
 **Checklist:**
-- ✅ Build one core feature (assignment dashboard)
-- ✅ Follow best practices and git workflow (5 commits, conventional messages)
-- ✅ Test yourself and fix bugs (all endpoints verified)
+- ✅ Build one core feature (assignment dashboard with CRUD)
+- ✅ Follow best practices and git workflow (6 commits, conventional messages)
+- ✅ Test yourself and fix bugs (all endpoints verified, web UI working)
 - ⏳ Have TA try it as user (NEXT STEP)
 - ⏳ Take note of TA feedback
 - ⏳ Get TA's approval for Task 3 DONE
 
 ---
 
-**Last Updated:** April 7, 2026, 07:56 UTC
-**Status:** ✅ WORKING - Ready for TA Demo
+**Status:** ✅ WORKING - TA can actually USE it now!
