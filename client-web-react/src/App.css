@@ -253,6 +253,32 @@ body {
   color: #166534;
 }
 
+/* Completion Checkbox */
+.complete-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  user-select: none;
+}
+
+.complete-checkbox input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #22c55e;
+}
+
+.checkmark {
+  font-weight: 500;
+}
+
+.card-title.strikethrough {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
 .card-title {
   font-size: 1.15rem;
   margin-bottom: 0.5rem;
