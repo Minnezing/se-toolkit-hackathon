@@ -1,0 +1,118 @@
+# Simplified Docker Compose for V1 testing
+# Only includes: postgres, backend, client-web-react, caddy
+# Excludes: nanobot, qwen-code-api, observability stack
+
+services:
+  backend:
+    build:
+      context: ./backend
+      additional_contexts:
+        workspace: .
+      args:
+        REGISTRY_PREFIX_DOCKER_HUB: ${REGISTRY_PREFIX_DOCKER_HUB:-}
+    restart: unless-stopped
+    networks:
+      - lms-network
+    ports:
+      - ${BACKEND_HOST_ADDRESS:-127.0.0.1}:${BACKEND_HOST_PORT:-42001}:${BACKEND_CONTAINER_PORT:-8000}
+    environment:
+      - NAME=${BACKEND_NAME:-Assignment Deadline Manager}
+      - DEBUG=${BACKEND_DEBUG:-true}
+      - ADDRESS=${BACKEND_CONTAINER_ADDRESS:-0.0.0.0}
+      - PORT=${BACKEND_CONTAINER_PORT:-8000}
+      - RELOAD=${BACKEND_RELOAD:-false}
+      - UVICORN_HOST=${BACKEND_CONTAINER_ADDRESS:-0.0.0.0}
+      - UVICORN_PORT=${BACKEND_CONTAINER_PORT:-8000}
+      - UVICORN_RELOAD=${BACKEND_RELOAD:-false}
+      - CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-[]}
+      - LMS_API_KEY=${LMS_API_KEY:?LMS_API_KEY is required}
+      - BACKEND_ENABLE_INTERACTIONS=${BACKEND_ENABLE_INTERACTIONS:-true}
+      - BACKEND_ENABLE_LEARNERS=${BACKEND_ENABLE_LEARNERS:-true}
+      - AUTOCHECKER_API_URL=${AUTOCHECKER_API_URL:-https://auche.namaz.live}
+      - AUTOCHECKER_API_LOGIN=${AUTOCHECKER_API_LOGIN:-test@example.com}
+      - AUTOCHECKER_API_PASSWORD=${AUTOCHECKER_API_PASSWORD:-testpassword}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${POSTGRES_DB:-assignment-deadline-db}
+      - DB_USER=${POSTGRES_USER:-postgres}
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: ${REGISTRY_PREFIX_DOCKER_HUB:-}postgres:18.3-alpine
+    restart: unless-stopped
+    networks:
+      - lms-network
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-assignment-deadline-db}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - ${POSTGRES_HOST_ADDRESS:-127.0.0.1}:${POSTGRES_HOST_PORT:-42004}:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/lms_backend/data/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-assignment-deadline-db}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: ${REGISTRY_PREFIX_DOCKER_HUB:-}dpage/pgadmin4:latest
+    restart: unless-stopped
+    networks:
+      - lms-network
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@example.com}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-admin}
+      - SCRIPT_NAME=/utils/pgadmin
+    ports:
+      - ${PGADMIN_HOST_ADDRESS:-127.0.0.1}:${PGADMIN_HOST_PORT:-42003}:80
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  client-web-react:
+    build:
+      context: client-web-react/
+      args:
+        REGISTRY_PREFIX_DOCKER_HUB: ${REGISTRY_PREFIX_DOCKER_HUB:-}
+    volumes:
+      - client-web-react:/output
+
+  caddy:
+    image: ${REGISTRY_PREFIX_DOCKER_HUB:-}caddy:2.11-alpine
+    networks:
+      - lms-network
+    depends_on:
+      - backend
+      - client-web-react
+    environment:
+      - CADDY_CONTAINER_PORT=${CADDY_CONTAINER_PORT:-80}
+      - BACKEND_CONTAINER_PORT=${BACKEND_CONTAINER_PORT:-8000}
+      - NANOBOT_WEBCHAT_CONTAINER_PORT=${NANOBOT_WEBCHAT_CONTAINER_PORT:-8765}
+      - QWEN_CODE_API_CONTAINER_PORT=${QWEN_CODE_API_CONTAINER_PORT:-8080}
+      - CONST_PGADMIN_CONTAINER_PORT=${CONST_PGADMIN_CONTAINER_PORT:-80}
+      - CONST_VICTORIALOGS_CONTAINER_PORT=${CONST_VICTORIALOGS_CONTAINER_PORT:-9428}
+      - CONST_VICTORIATRACES_CONTAINER_PORT=${CONST_VICTORIATRACES_CONTAINER_PORT:-10428}
+    ports:
+      - ${GATEWAY_HOST_ADDRESS:-0.0.0.0}:${GATEWAY_HOST_PORT:-42002}:${CADDY_CONTAINER_PORT:-80}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile
+      - client-web-react:/srv/react:ro
+
+volumes:
+  postgres_data:
+  client-web-react:
+
+networks:
+  lms-network:
+    name: lms-network
+    attachable: true
