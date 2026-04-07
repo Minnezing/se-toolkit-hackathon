@@ -11,6 +11,7 @@ class Course(SQLModel, table=True):
     __tablename__ = "course"
 
     id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id")
     name: str
     color: str = "#3b82f6"
     created_at: datetime = Field(

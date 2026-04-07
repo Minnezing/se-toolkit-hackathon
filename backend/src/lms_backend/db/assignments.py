@@ -7,18 +7,24 @@ from sqlmodel import select, col
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from lms_backend.models.assignment import Assignment
+from lms_backend.models.course import Course
 
 logger = logging.getLogger(__name__)
 
 
 async def read_assignments(
     session: AsyncSession,
+    user_id: int,
     course_id: int | None = None,
     status: str | None = None,
 ) -> list[Assignment]:
-    """Read assignments from the database with optional filters."""
+    """Read assignments for a specific user with optional filters."""
     try:
-        query = select(Assignment)
+        query = (
+            select(Assignment)
+            .join(Course, Assignment.course_id == Course.id)
+            .where(Course.user_id == user_id)
+        )
         if course_id is not None:
             query = query.where(Assignment.course_id == course_id)
         if status is not None:
@@ -49,12 +55,14 @@ async def read_assignment(session: AsyncSession, assignment_id: int) -> Assignme
 
 
 async def read_upcoming_assignments(
-    session: AsyncSession, course_id: int | None = None
+    session: AsyncSession, user_id: int, course_id: int | None = None
 ) -> list[Assignment]:
-    """Read all non-completed assignments sorted by due date."""
+    """Read all non-completed assignments for a user sorted by due date."""
     try:
         query = (
             select(Assignment)
+            .join(Course, Assignment.course_id == Course.id)
+            .where(Course.user_id == user_id)
             .where(Assignment.status != "completed")
             .order_by(Assignment.due_date)
         )

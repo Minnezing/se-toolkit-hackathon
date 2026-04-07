@@ -1,4 +1,8 @@
 :80 {
+    # Auth routes
+    handle /auth* {
+        reverse_proxy http://backend:8000
+    }
     # API routes
     handle /courses* {
         reverse_proxy http://backend:8000

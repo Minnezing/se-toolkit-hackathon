@@ -1,31 +1,67 @@
-"""API key authentication dependency."""
+"""Authentication utilities."""
 
-import logging
+import time
 
+import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
+from lms_backend.database import get_session
+from lms_backend.models.user import User
 from lms_backend.settings import settings
-
-logger = logging.getLogger(__name__)
 
 security = HTTPBearer()
 
 
-def verify_api_key(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
-) -> str:
-    """Verify the API key from the Authorization header.
+def hash_password(password: str) -> str:
+    """Hash a password with bcrypt."""
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
-    Expects: Authorization: Bearer <API_KEY>
-    Returns the key string if valid.
-    Raises 401 if invalid.
-    """
-    if credentials.credentials != settings.api_key:
-        logger.warning("auth_failure", extra={"event": "auth_failure"})
+
+def verify_password(password: str, hashed: str) -> bool:
+    """Verify a password against a hash."""
+    return bcrypt.checkpw(password.encode(), hashed.encode())
+
+
+def create_access_token(user_id: int, email: str) -> str:
+    """Create a JWT token."""
+    secret = getattr(settings, "jwt_secret", "dev-secret-change-me")
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "exp": int(time.time()) + 86400 * 7,  # 7 days
+        "iat": int(time.time()),
+    }
+    return jwt.encode(payload, secret, algorithm="HS256")
+
+
+def decode_access_token(token: str) -> dict:
+    """Decode and validate a JWT token."""
+    secret = getattr(settings, "jwt_secret", "dev-secret-change-me")
+    return jwt.decode(token, secret, algorithms=["HS256"])
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    """Get the current user from JWT token."""
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+    except (jwt.PyJWTError, ValueError, KeyError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid API key",
+            detail="Invalid authentication credentials",
         )
-    logger.info("auth_success", extra={"event": "auth_success"})
-    return credentials.credentials
+
+    user = await session.get(User, user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+    return user

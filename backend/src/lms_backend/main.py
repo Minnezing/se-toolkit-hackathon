@@ -12,8 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
-from lms_backend.auth import verify_api_key
-from lms_backend.routers import assignments, courses
+from lms_backend.routers import assignments, auth, courses
 from lms_backend.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -112,7 +111,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Assignment routes (no auth required for simplicity in V1)
+# Auth routes (no JWT required)
+app.include_router(
+    auth.router,
+    prefix="/auth",
+    tags=["auth"],
+)
+
+# User data routes (JWT required)
 app.include_router(
     courses.router,
     prefix="/courses",

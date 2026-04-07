@@ -1,4 +1,5 @@
 import { useState, useEffect, useReducer, FormEvent } from 'react'
+import AuthPage from './AuthPage'
 import './App.css'
 
 // Types
@@ -31,24 +32,41 @@ type FetchState<T> =
   | { status: 'error'; message: string }
 
 function App() {
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'))
   const [page, setPage] = useState<Page>('dashboard')
   const [courses, setCourses] = useState<Course[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Fetch data on mount
+  const headers = (extra: Record<string, string> = {}) => ({
+    ...extra,
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+  })
+
+  // Check for existing token on mount
   useEffect(() => {
-    loadData()
+    if (token) {
+      loadData()
+    } else {
+      setLoading(false)
+    }
   }, [])
 
   async function loadData() {
     setLoading(true)
     try {
       const [coursesRes, assignmentsRes] = await Promise.all([
-        fetch('/courses/'),
-        fetch('/assignments/upcoming'),
+        fetch('/courses/', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/assignments/upcoming', { headers: { Authorization: `Bearer ${token}` } }),
       ])
+
+      if (coursesRes.status === 401 || assignmentsRes.status === 401) {
+        // Token expired
+        logout()
+        return
+      }
 
       if (!coursesRes.ok || !assignmentsRes.ok) {
         throw new Error(`API error: ${coursesRes.status} / ${assignmentsRes.status}`)
@@ -66,15 +84,37 @@ function App() {
     }
   }
 
+  function logout() {
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    setToken(null)
+    setCourses([])
+    setAssignments([])
+  }
+
+  function handleLogin(newToken: string) {
+    setToken(newToken)
+    loadData()
+  }
+
+  if (!token) {
+    return <AuthPage onLogin={handleLogin} />
+  }
+
+  const userStr = localStorage.getItem('user')
+  const user = userStr ? JSON.parse(userStr) : null
+
   return (
     <div className="app">
       <header className="app-header">
         <h1>📅 Assignment Deadline Manager</h1>
-        <nav className="nav-links">
-          <button
-            className={page === 'dashboard' ? 'nav-active' : ''}
-            onClick={() => setPage('dashboard')}
-          >
+        <div className="header-right">
+          {user && <span className="user-greeting">Hi, {user.display_name}</span>}
+          <nav className="nav-links">
+            <button
+              className={page === 'dashboard' ? 'nav-active' : ''}
+              onClick={() => setPage('dashboard')}
+            >
             Dashboard
           </button>
           <button
@@ -83,7 +123,9 @@ function App() {
           >
             Courses
           </button>
-        </nav>
+          </nav>
+          <button className="btn-logout" onClick={logout}>Sign Out</button>
+        </div>
       </header>
 
       <main className="app-main">
@@ -137,7 +179,9 @@ function Dashboard({
 
   async function loadArchiveCount() {
     try {
-      const res = await fetch('/assignments/?status=completed')
+      const res = await fetch('/assignments/?status=completed', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       if (!res.ok) return
       const data = await res.json()
       setArchive(data)
@@ -154,7 +198,9 @@ function Dashboard({
     
     setArchiveLoading(true)
     try {
-      const res = await fetch('/assignments/?status=completed')
+      const res = await fetch('/assignments/?status=completed', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       if (!res.ok) throw new Error('Failed to load archive')
       const data = await res.json()
       setArchive(data)
@@ -172,6 +218,7 @@ function Dashboard({
     try {
       const res = await fetch(`/assignments/${id}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       })
 
       if (!res.ok && res.status !== 204) {
@@ -192,6 +239,7 @@ function Dashboard({
     try {
       const res = await fetch(`/assignments/${id}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       })
 
       if (!res.ok && res.status !== 204) {
@@ -437,7 +485,10 @@ function EditAssignmentForm({
     try {
       const res = await fetch(`/assignments/${assignment.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           ...formData,
           max_score: Number(formData.max_score),
@@ -512,7 +563,7 @@ function EditAssignmentForm({
           </div>
         </div>
 
-        <div className="form-group">
+        <div className="form-group complete-toggle">
           <label className="complete-checkbox">
             <input
               type="checkbox"
@@ -525,7 +576,7 @@ function EditAssignmentForm({
               }
             />
             <span className="checkmark">
-              {formData.status === 'completed' ? '✅ Completed' : '⬜ Mark as completed'}
+              {formData.status === 'completed' ? 'Completed' : 'Mark as completed'}
             </span>
           </label>
         </div>
@@ -572,7 +623,10 @@ function AddAssignmentForm({
     try {
       const res = await fetch('/assignments/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           ...formData,
           course_id: Number(formData.course_id),
@@ -718,6 +772,7 @@ function Courses({
     try {
       const res = await fetch(`/courses/${id}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       })
 
       if (!res.ok && res.status !== 204) {
@@ -830,7 +885,10 @@ function EditCourseForm({
     try {
       const res = await fetch(`/courses/${course.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ name, color }),
       })
 
@@ -911,7 +969,10 @@ function AddCourseForm({ onSuccess }: { onSuccess: () => void }) {
     try {
       const res = await fetch('/courses/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ name, color }),
       })
 

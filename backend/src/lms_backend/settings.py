@@ -11,6 +11,8 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = Field(default=["*"], alias="CORS_ORIGINS")
 
+    jwt_secret: str = Field(default="dev-secret-change-me-in-production", alias="JWT_SECRET")
+
     db_host: str = Field(default="postgres", alias="DB_HOST")
     db_port: int = Field(default=5432, alias="DB_PORT")
     db_name: str = Field(default="assignment-deadline-db", alias="DB_NAME")
