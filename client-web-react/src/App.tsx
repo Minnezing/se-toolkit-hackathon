@@ -1,4 +1,4 @@
-import { useState, useEffect, useReducer, useRef, FormEvent } from 'react'
+import { useState, useEffect, useReducer, FormEvent } from 'react'
 import AuthPage from './AuthPage'
 import './App.css'
 
@@ -36,10 +36,6 @@ function App() {
   const [token, setToken] = useState<string | null>(
     savedToken && savedToken !== 'null' && savedToken.length > 10 ? savedToken : null
   )
-  const tokenRef = useRef(token)
-  useEffect(() => { tokenRef.current = token }, [token])
-
-  const getToken = () => tokenRef.current || localStorage.getItem('token')
   const [page, setPage] = useState<Page>('dashboard')
   const [courses, setCourses] = useState<Course[]>([])
   const [assignments, setAssignments] = useState<Assignment[]>([])
@@ -48,7 +44,7 @@ function App() {
 
   const headers = (extra: Record<string, string> = {}) => ({
     ...extra,
-    Authorization: `Bearer ${getToken()}`,
+    Authorization: `Bearer ${localStorage.getItem("token")}`,
     'Content-Type': 'application/json',
   })
 
@@ -189,7 +185,7 @@ function Dashboard({
   async function loadArchiveCount() {
     try {
       const res = await fetch('/assignments/?status=completed', {
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
       if (!res.ok) return
       const data = await res.json()
@@ -208,7 +204,7 @@ function Dashboard({
     setArchiveLoading(true)
     try {
       const res = await fetch('/assignments/?status=completed', {
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
       if (!res.ok) throw new Error('Failed to load archive')
       const data = await res.json()
@@ -227,7 +223,7 @@ function Dashboard({
     try {
       const res = await fetch(`/assignments/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
 
       if (!res.ok && res.status !== 204) {
@@ -248,7 +244,7 @@ function Dashboard({
     try {
       const res = await fetch(`/assignments/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
 
       if (!res.ok && res.status !== 204) {
@@ -500,7 +496,7 @@ function EditAssignmentForm({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({
           ...formData,
@@ -638,7 +634,7 @@ function AddAssignmentForm({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({
           ...formData,
@@ -774,7 +770,7 @@ function Courses({
     try {
       const res = await fetch(`/courses/${id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${getToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
 
       if (!res.ok && res.status !== 204) {
@@ -889,7 +885,7 @@ function EditCourseForm({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({ name, color }),
       })
@@ -973,7 +969,7 @@ function AddCourseForm({ onSuccess }: { onSuccess: () => void }) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${getToken()}`,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
         body: JSON.stringify({ name, color }),
       })
