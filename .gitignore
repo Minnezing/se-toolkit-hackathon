@@ -4,6 +4,8 @@ __pycache__/
 *.egg-info/
 
 *.secret
+.env
+.env.docker.secret
 
 .ruff_cache
 .pytest_cache
