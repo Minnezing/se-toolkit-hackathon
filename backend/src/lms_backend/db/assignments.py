@@ -94,6 +94,7 @@ async def create_assignment(
     due_date: datetime,
     max_score: float = 100.0,
     priority: int = 0,
+    status: str = "pending",
 ) -> Assignment:
     """Create a new assignment in the database."""
     assignment = Assignment(
@@ -103,6 +104,7 @@ async def create_assignment(
         due_date=due_date,
         max_score=max_score,
         priority=priority,
+        status=status,
     )
     session.add(assignment)
     await session.commit()

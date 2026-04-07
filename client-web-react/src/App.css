@@ -101,6 +101,45 @@ body {
   color: #1f2937;
 }
 
+.dashboard-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.btn-secondary {
+  padding: 0.6rem 1.25rem;
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  transition: all 0.2s;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-small {
+  padding: 0.4rem 0.75rem;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-small:hover {
+  background: #f3f4f6;
+}
+
 .btn-primary {
   padding: 0.6rem 1.25rem;
   background: #3b82f6;
@@ -156,6 +195,13 @@ body {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.75rem;
+}
+
+.card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .card-actions {
@@ -459,6 +505,58 @@ body {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1f2937;
 }
 
+/* Archive Section */
+.archive-section {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 2px solid #e5e7eb;
+}
+
+.archive-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.archive-header h3 {
+  font-size: 1.25rem;
+  color: #1f2937;
+}
+
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.archive-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #f9fafb;
+  border-radius: 6px;
+  border-left: 3px solid #22c55e;
+}
+
+.archive-course {
+  font-size: 0.85rem;
+  color: #6b7280;
+  min-width: 150px;
+}
+
+.archive-title {
+  flex: 1;
+  font-weight: 500;
+  color: #374151;
+}
+
+.archive-date {
+  font-size: 0.85rem;
+  color: #9ca3af;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .app {
@@ -477,7 +575,22 @@ body {
     align-items: flex-start;
   }
 
+  .dashboard-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .dashboard-actions button {
+    width: 100%;
+  }
+
   .form-row {
     grid-template-columns: 1fr;
+  }
+
+  .archive-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
   }
 }

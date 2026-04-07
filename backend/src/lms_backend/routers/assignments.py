@@ -101,6 +101,7 @@ async def create_assignment_endpoint(
             due_date=body.due_date,
             max_score=body.max_score,
             priority=body.priority,
+            status=body.status,
         )
     except IntegrityError as exc:
         await session.rollback()

@@ -37,6 +37,7 @@ class AssignmentCreate(SQLModel):
     due_date: datetime
     max_score: float = 100.0
     priority: int = 0
+    status: str = "pending"
 
 
 class AssignmentUpdate(SQLModel):

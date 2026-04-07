@@ -121,6 +121,29 @@ function Dashboard({
 }) {
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null)
+  const [showArchive, setShowArchive] = useState(false)
+  const [archive, setArchive] = useState<Assignment[]>([])
+  const [archiveLoading, setArchiveLoading] = useState(false)
+
+  async function loadArchive() {
+    if (archive.length > 0) {
+      setShowArchive(!showArchive)
+      return
+    }
+    
+    setArchiveLoading(true)
+    try {
+      const res = await fetch('/assignments/?status=completed')
+      if (!res.ok) throw new Error('Failed to load archive')
+      const data = await res.json()
+      setArchive(data)
+      setShowArchive(true)
+    } catch (err: any) {
+      alert(`Error: ${err.message}`)
+    } finally {
+      setArchiveLoading(false)
+    }
+  }
 
   async function handleDelete(id: number) {
     if (!confirm('Are you sure you want to delete this assignment?')) return
@@ -145,12 +168,17 @@ function Dashboard({
     <div className="dashboard">
       <div className="dashboard-header">
         <h2>Upcoming Assignments</h2>
-        <button className="btn-primary" onClick={() => {
-          setEditingAssignment(null)
-          setShowAddForm(!showAddForm)
-        }}>
-          {showAddForm ? 'Cancel' : '+ Add Assignment'}
-        </button>
+        <div className="dashboard-actions">
+          <button className="btn-secondary" onClick={loadArchive} disabled={archiveLoading}>
+            {archiveLoading ? 'Loading...' : `📁 Archive (${archive.length})`}
+          </button>
+          <button className="btn-primary" onClick={() => {
+            setEditingAssignment(null)
+            setShowAddForm(!showAddForm)
+          }}>
+            {showAddForm ? 'Cancel' : '+ Add Assignment'}
+          </button>
+        </div>
       </div>
 
       {showAddForm && !editingAssignment && (
@@ -182,6 +210,34 @@ function Dashboard({
         onEdit={setEditingAssignment}
         onDelete={handleDelete}
       />
+
+      {showArchive && (
+        <div className="archive-section">
+          <div className="archive-header">
+            <h3>📁 Completed Assignments</h3>
+            <button className="btn-small" onClick={() => setShowArchive(false)}>
+              Close
+            </button>
+          </div>
+          {archive.length === 0 ? (
+            <p className="no-data">No completed assignments yet.</p>
+          ) : (
+            <div className="archive-list">
+              {archive.map((assignment) => (
+                <div key={assignment.id} className="archive-item">
+                  <span className="archive-course">
+                    {courses.find((c) => c.id === assignment.course_id)?.name || 'Unknown'}
+                  </span>
+                  <span className="archive-title">{assignment.title}</span>
+                  <span className="archive-date">
+                    Completed: {formatDate(assignment.updated_at)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -235,9 +291,14 @@ function AssignmentCard({
   return (
     <div className={`assignment-card ${urgency.class}`}>
       <div className="card-header">
-        <span className="course-badge" style={{ backgroundColor: courseColor }}>
-          {course?.name || 'Unknown'}
-        </span>
+        <div className="card-header-left">
+          <span className="course-badge" style={{ backgroundColor: courseColor }}>
+            {course?.name || 'Unknown'}
+          </span>
+          <span className={`status-badge status-${assignment.status}`}>
+            {assignment.status.replace('_', ' ')}
+          </span>
+        </div>
         <div className="card-actions">
           <button className="btn-icon" onClick={() => onEdit(assignment)} title="Edit">
             ✏️
