@@ -54,16 +54,18 @@ function App() {
     }
   }, [])
 
-  async function loadData() {
+  async function loadData(authToken?: string) {
+    const t = authToken || token
+    if (!t) return
+
     setLoading(true)
     try {
       const [coursesRes, assignmentsRes] = await Promise.all([
-        fetch('/courses/', { headers: { Authorization: `Bearer ${token}` } }),
-        fetch('/assignments/upcoming', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/courses/', { headers: { Authorization: `Bearer ${t}` } }),
+        fetch('/assignments/upcoming', { headers: { Authorization: `Bearer ${t}` } }),
       ])
 
       if (coursesRes.status === 401 || assignmentsRes.status === 401) {
-        // Token expired
         logout()
         return
       }
@@ -94,7 +96,7 @@ function App() {
 
   function handleLogin(newToken: string) {
     setToken(newToken)
-    loadData()
+    loadData(newToken)
   }
 
   if (!token) {
