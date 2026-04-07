@@ -1,3 +1,3 @@
-from lms_backend.routers import analytics, assignments, interactions, items, learners, pipeline
+from lms_backend.routers import assignments, courses
 
-__all__ = ["analytics", "assignments", "interactions", "items", "learners", "pipeline"]
+__all__ = ["assignments", "courses"]

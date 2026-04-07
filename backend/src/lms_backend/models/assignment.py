@@ -11,16 +11,19 @@ class Assignment(SQLModel, table=True):
     __tablename__ = "assignment"
 
     id: int | None = Field(default=None, primary_key=True)
-    item_id: int = Field(foreign_key="item.id")
-    learner_id: int = Field(foreign_key="learner.id")
+    course_id: int = Field(foreign_key="course.id")
     title: str
+    description: str = ""
     due_date: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )
     max_score: float = 100.0
     status: str = "pending"
-    score: float | None = None
+    priority: int = 0
     created_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    updated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )
 
@@ -28,29 +31,36 @@ class Assignment(SQLModel, table=True):
 class AssignmentCreate(SQLModel):
     """Schema for creating an assignment."""
 
-    item_id: int
-    learner_id: int
+    course_id: int
     title: str
+    description: str = ""
     due_date: datetime
     max_score: float = 100.0
+    priority: int = 0
 
 
 class AssignmentUpdate(SQLModel):
     """Schema for updating an assignment."""
 
+    title: str | None = None
+    description: str | None = None
+    due_date: datetime | None = None
+    max_score: float | None = None
     status: str | None = None
-    score: float | None = None
+    priority: int | None = None
 
 
 class AssignmentResponse(SQLModel):
-    """Response schema for an assignment with item title."""
+    """Response schema with course name included."""
 
     id: int
-    item_id: int
-    learner_id: int
+    course_id: int
+    course_name: str | None = None
     title: str
+    description: str
     due_date: datetime
     max_score: float
     status: str
-    score: float | None
+    priority: int
     created_at: datetime
+    updated_at: datetime

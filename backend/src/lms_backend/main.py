@@ -1,4 +1,4 @@
-"""Learning Management Service — FastAPI application."""
+"""Assignment Deadline Manager — FastAPI application."""
 
 import logging
 import time
@@ -13,14 +13,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
 from lms_backend.auth import verify_api_key
-from lms_backend.routers import (
-    analytics,
-    assignments,
-    interactions,
-    items,
-    learners,
-    pipeline,
-)
+from lms_backend.routers import assignments, courses
 from lms_backend.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -28,18 +21,16 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # opentelemetry-instrument already installed the LoggingHandler on the root logger
-    # (via OTEL_LOGS_EXPORTER=otlp). We only need to fix uvicorn.access, which has
-    # propagate=False by default, so its HTTP access lines reach the OTel handler.
+    # Enable OTel logging for uvicorn.access
     logging.getLogger("uvicorn.access").propagate = True
     yield
 
 
 app = FastAPI(
-    title=settings.app_name,
+    title=settings.app_name or "Assignment Deadline Manager",
     debug=settings.debug,
-    description="A learning management service API.",
-    version="0.1.0",
+    description="Track and manage assignment deadlines across courses.",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -79,7 +70,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
             "detail": str(exc),
             "type": type(exc).__name__,
             "path": request.url.path,
-            "traceback": tb[-3:],  # last 3 lines of traceback
+            "traceback": tb[-3:],
         },
     )
 
@@ -116,51 +107,20 @@ async def log_requests(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=settings.cors_origins or ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Assignment routes (no auth required for simplicity in V1)
 app.include_router(
-    items.router,
-    prefix="/items",
-    tags=["items"],
-    dependencies=[Depends(verify_api_key)],
-)
-
-if settings.enable_interactions:
-    app.include_router(
-        interactions.router,
-        prefix="/interactions",
-        tags=["interactions"],
-        dependencies=[Depends(verify_api_key)],
-    )
-
-if settings.enable_learners:
-    app.include_router(
-        learners.router,
-        prefix="/learners",
-        tags=["learners"],
-        dependencies=[Depends(verify_api_key)],
-    )
-
-app.include_router(
-    pipeline.router,
-    prefix="/pipeline",
-    tags=["pipeline"],
-    dependencies=[Depends(verify_api_key)],
-)
-
-app.include_router(
-    analytics.router,
-    prefix="/analytics",
-    tags=["analytics"],
-    dependencies=[Depends(verify_api_key)],
+    courses.router,
+    prefix="/courses",
+    tags=["courses"],
 )
 
 app.include_router(
     assignments.router,
     prefix="/assignments",
     tags=["assignments"],
-    dependencies=[Depends(verify_api_key)],
 )
