@@ -142,4 +142,4 @@ All endpoints require `Authorization: Bearer <JWT_TOKEN>` header (except `/auth/
 
 ## License
 
-MIT License - see LICENSE file for details.
+[MIT License](./LICENSE)
